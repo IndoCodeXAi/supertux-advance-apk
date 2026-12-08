@@ -78,6 +78,8 @@ cp -r "$REPO/ci/SDL2_gfx" src/external/
 cp -r "$REPO/ci/SDL2" src/external/
 git apply "$REPO/ci/brux-android-v2.patch"
 mkdir -p subprojects/inc2  # empty include dir referenced by the patched meson.build
+# download wrap-based subprojects first so we can patch the SDL2 meson build
+meson subprojects download
 # Android fixes for the SDL2 wrapdb meson port (same as sandbox build v1):
 #  - link OpenSLES (audio backend on Android)
 #  - disable hidapi (libusb-dependent, causes undefined PLATFORM_hid_* on Android)
