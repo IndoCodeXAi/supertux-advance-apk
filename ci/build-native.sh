@@ -40,7 +40,7 @@ cmake -S libvorbis-1.3.7 -B build-vorbis -G Ninja \
 cmake --build build-vorbis -j4 && cmake --install build-vorbis
 
 # physfs (static, direct CMake build; exposed to meson via the xpkg pkg-config shim)
-curl -fsSL -o thirdparty/physfs.tar.gz https://github.com/icculus/physfs/archive/refs/tags/release-3.3.0.tar.gz
+curl -fsSL -o thirdparty/physfs.tar.gz https://github.com/icculus/physfs/archive/9266e773d34c341877bd32671d674df20c6fd904.tar.gz
 mkdir -p thirdparty/physfs-src && tar -xf thirdparty/physfs.tar.gz -C thirdparty/physfs-src --strip-components=1
 cmake -S thirdparty/physfs-src -B thirdparty/build-physfs \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
