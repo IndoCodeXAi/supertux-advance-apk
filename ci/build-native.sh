@@ -88,6 +88,8 @@ cp subprojects/SDL2_net-2.2.0/SDL_net.h subprojects/inc2/SDL2/
 # Android fixes for the SDL2 wrapdb meson port (same as sandbox build v1):
 #  - link OpenSLES (audio backend on Android)
 #  - disable hidapi (libusb-dependent, causes undefined PLATFORM_hid_* on Android)
+#  - disable SDL2's optional host test binaries, which don't ship in the APK and
+#    otherwise try to link unsupported fixed-function GLES symbols on Android
 python3 - <<'PYEOF'
 p = "subprojects/SDL2-2.32.8/meson_options.txt"
 s = open(p).read()
@@ -100,8 +102,11 @@ s2 = open(p2).read()
 i = s2.index("project(")
 j = s2.index("\n)", i) + 2
 s2 = s2[:j] + "\nadd_project_link_arguments('-lOpenSLES', language: 'c')\n" + s2[j:]
+old_test = "  version: '2.32.8',"
+assert old_test in s2, "SDL2 meson version anchor not found"
+s2 = s2.replace(old_test, old_test + "\n  default_options: ['test=false'],", 1)
 open(p2, "w").write(s2)
-print("SDL2 meson patched: OpenSLES added after project(); use_hidapi default disabled")
+print("SDL2 meson patched: OpenSLES added, use_hidapi disabled, test=false")
 print(s2[:420])
 PYEOF
 export PKG_CONFIG="$XIPH/xpkg"
