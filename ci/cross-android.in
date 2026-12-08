@@ -4,7 +4,7 @@ cpp = '@NDK@/bin/aarch64-linux-android21-clang++'
 ar = '@NDK@/bin/llvm-ar'
 nm = '@NDK@/bin/llvm-nm'
 strip = '@NDK@/bin/llvm-strip'
-cmake = '/usr/bin/cmake'
+cmake = 'cmake'
 pkgconfig = '@XPKG@'
 pkg-config = '@XPKG@'
 
