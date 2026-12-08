@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Setup build tools
         run: |
-          pip install --quiet meson ninja
+          pip install --quiet meson==1.12.1 ninja
           sudo apt-get update -q
           sudo apt-get install -y -q pkg-config unzip zip ccache
       - name: Setup NDK r27c
