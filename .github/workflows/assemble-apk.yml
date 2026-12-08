@@ -1,0 +1,20 @@
+name: Assemble APK release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  assemble:
+    if: contains(github.event.head_commit.message, 'assemble-apk-release')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Concatenate parts into APK
+        run: cat parts3/apk.part* > SuperTuxAdvance-debug.apk
+      - name: Verify SHA-256
+        run: echo "70e1e905467177d3e9aae101d5b964847294caf6647fc19d1474fdb69e96f582  SuperTuxAdvance-debug.apk" | sha256sum -c -
+      - name: Upload to release v0.2.55
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload v0.2.55 SuperTuxAdvance-debug.apk --clobber --repo $GITHUB_REPOSITORY
