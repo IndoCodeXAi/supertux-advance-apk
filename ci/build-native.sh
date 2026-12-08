@@ -35,6 +35,7 @@ cmake -S libvorbis-1.3.7 -B build-vorbis -G Ninja \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-21 \
   -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+  -DOGG_INCLUDE_DIR="$XIPH/include" -DOGG_LIBRARY="$XIPH/lib/libogg.a" \
   -DCMAKE_INSTALL_PREFIX="$XIPH"
 cmake --build build-vorbis -j4 && cmake --install build-vorbis
 rm -f "$XIPH/lib"/*.so* 2>/dev/null || true
