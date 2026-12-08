@@ -78,6 +78,13 @@ cp -r "$REPO/ci/SDL2_gfx" src/external/
 cp -r "$REPO/ci/SDL2" src/external/
 git apply "$REPO/ci/brux-android-v2.patch"
 mkdir -p subprojects/inc2  # empty include dir referenced by the patched meson.build
+# Android fixes for the SDL2 wrapdb meson port (same as sandbox build v1):
+#  - link OpenSLES (audio backend on Android)
+#  - disable hidapi (libusb-dependent, causes undefined PLATFORM_hid_* on Android)
+SDL_MESON=subprojects/SDL2-2.32.8/meson.build
+sed -i "1i add_project_link_arguments('-lOpenSLES', language: 'c')" "$SDL_MESON"
+sed -i "s|opt_hidapi = get_option('use_hidapi')|opt_hidapi = feature('disabled')|" "$SDL_MESON"
+grep -n "OpenSLES\|opt_hidapi" "$SDL_MESON" | head -4
 export PKG_CONFIG="$XIPH/xpkg"
 export PATH="$XIPH:$PATH"
 meson setup build-android --cross-file "$REPO/ci/cross-android"
