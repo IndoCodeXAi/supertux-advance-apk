@@ -83,10 +83,18 @@ meson subprojects download
 # Android fixes for the SDL2 wrapdb meson port (same as sandbox build v1):
 #  - link OpenSLES (audio backend on Android)
 #  - disable hidapi (libusb-dependent, causes undefined PLATFORM_hid_* on Android)
-SDL_MESON=subprojects/SDL2-2.32.8/meson.build
-sed -i "0,/^)$/a add_project_link_arguments('-lOpenSLES', language: 'c')" "$SDL_MESON"
-sed -i "s|opt_hidapi = get_option('use_hidapi')|opt_hidapi = feature('disabled')|" "$SDL_MESON"
-grep -n "OpenSLES\|opt_hidapi" "$SDL_MESON" | head -4
+python3 - <<'PYEOF'
+import re
+p = "subprojects/SDL2-2.32.8/meson.build"
+s = open(p).read()
+s = s.replace("opt_hidapi = get_option('use_hidapi')", "opt_hidapi = feature('disabled')")
+i = s.index("project(")
+j = s.index("\n)", i) + 2
+s = s[:j] + "add_project_link_arguments('-lOpenSLES', language: 'c')\n" + s[j:]
+open(p, "w").write(s)
+print("SDL2 meson patched:")
+print(s[:400])
+PYEOF
 export PKG_CONFIG="$XIPH/xpkg"
 export PATH="$XIPH:$PATH"
 meson setup build-android --cross-file "$REPO/ci/cross-android"
