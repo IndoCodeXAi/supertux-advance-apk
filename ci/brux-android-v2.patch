@@ -123,7 +123,7 @@ index 1e2861a..2d67a0d 100644
 -install_subdir('test/res', install_dir: 'test')
 +shared_library('main', src, dependencies: [sdl, sdl_image, sdl_net, sdl2_gfx, audio_lib, curl, physfs, simplesquirrel], include_directories: ['src', 'subprojects/inc2'], name_prefix: 'lib', install: false)
 diff --git a/rte/src/brux/main.cpp b/rte/src/brux/main.cpp
-index 7086fb1..7880db7 100644
+index 7086fb1..2ad41d1 100644
 --- a/rte/src/brux/main.cpp
 +++ b/rte/src/brux/main.cpp
 @@ -53,6 +53,15 @@
@@ -142,7 +142,7 @@ index 7086fb1..7880db7 100644
  int main(int argc, char* argv[]) {
  #ifdef __EMSCRIPTEN__
  	EM_ASM(
-@@ -110,6 +119,102 @@ int main(int argc, char* argv[]) {
+@@ -110,6 +119,101 @@ int main(int argc, char* argv[]) {
  		}
  	}
  
@@ -239,13 +239,12 @@ index 7086fb1..7880db7 100644
 +		}
 +		__android_log_print(ANDROID_LOG_INFO, "STA", "extraction status: %s", extracted ? "ok" : "failed (game may be missing data)");
 +	}
-+#endif	}
 +#endif
 +
  	// Initialize the file system (PhysFS)
  	xyFSInit();
  
-@@ -363,6 +468,9 @@ void xyPrint(const SQChar *s, ...) {
+@@ -363,6 +467,9 @@ void xyPrint(const SQChar *s, ...) {
  	va_end(argv);
  
  	std::cout << buffer << std::endl;
@@ -255,7 +254,7 @@ index 7086fb1..7880db7 100644
  	gvLog << buffer << std::endl;
  }
  
-@@ -376,6 +484,9 @@ void sqPrint(HSQUIRRELVM v, const SQChar *s, ...) {
+@@ -376,6 +483,9 @@ void sqPrint(HSQUIRRELVM v, const SQChar *s, ...) {
  	va_end(argv);
  
  	std::cout << buffer << std::endl;
@@ -265,7 +264,7 @@ index 7086fb1..7880db7 100644
  	gvLog << buffer << std::endl;
  }
  
-@@ -391,6 +502,9 @@ void sqError(HSQUIRRELVM v, const SQChar *s, ...) {
+@@ -391,6 +501,9 @@ void sqError(HSQUIRRELVM v, const SQChar *s, ...) {
  	va_end(argv);
  
  	std::cout << buffer << std::endl;
