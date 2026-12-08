@@ -112,6 +112,14 @@ PYEOF
 export PKG_CONFIG="$XIPH/xpkg"
 export PATH="$XIPH:$PATH"
 meson setup build-android --cross-file "$REPO/ci/cross-android"
+# SDL2 wrap still emits the problematic test target despite test=false; explicitly exclude only that target.
+if ninja -C build-android -t targets all | grep -q '^subprojects/SDL2-2.32.8/test/testgles:'; then
+  echo "Excluding SDL2 testgles target (not required by APK)"
+  ninja -C build-android -t targets all | grep -v '^subprojects/SDL2-2.32.8/test/testgles:' > build-android/build.ninja.filtered
+  mv build-android/build.ninja.filtered build-android/build.ninja
+else
+  echo "SDL2 testgles target absent; no target filter needed"
+fi
 ninja -C build-android
 ls -la build-android/*.so
 cd "$REPO"
