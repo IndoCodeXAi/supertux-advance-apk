@@ -17,7 +17,7 @@ if [ -z "$pkgs" ]; then
 fi
 p=$(echo $pkgs | awk '{print $1}')
 case "$p" in
-  ogg|vorbis|vorbisenc|vorbisfile) ;;
+  ogg|vorbis|vorbisenc|vorbisfile|physfs) ;;
   *) exit 1 ;;
 esac
 for a in $cmd; do

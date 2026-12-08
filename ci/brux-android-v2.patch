@@ -1,5 +1,5 @@
 diff --git a/rte/meson.build b/rte/meson.build
-index 1e2861a..985fd65 100644
+index 1e2861a..2d67a0d 100644
 --- a/rte/meson.build
 +++ b/rte/meson.build
 @@ -1,9 +1,7 @@
@@ -12,7 +12,7 @@ index 1e2861a..985fd65 100644
  audio_backend = get_option('AUDIO_BACKEND')
  
  config_dat = configuration_data()
-@@ -12,82 +10,40 @@ config_dat.set('USE_FASTFILL', get_option('USE_FASTFILL'))
+@@ -12,82 +10,36 @@ config_dat.set('USE_FASTFILL', get_option('USE_FASTFILL'))
  
  configure_file(input: 'src/config.hpp.in', output: 'config.hpp', configuration: config_dat)
  
@@ -29,16 +29,16 @@ index 1e2861a..985fd65 100644
 -		'SDL2_mixer',
 -		fallback: ['sdl2_mixer', 'sdl2_mixer_dep']
 -	)
--endif
--
++	audio_lib = dependency('SDL2_mixer', fallback: ['sdl2_mixer', 'sdl2_mixer_dep'])
+ endif
+ 
 -## Other dependencies
 -curl = dependency('curl', required: false)
 -
 -if (not curl.found())
 -	curl = dependency('libcurl', required: true)
-+	audio_lib = dependency('SDL2_mixer', fallback: ['sdl2_mixer', 'sdl2_mixer_dep'])
- endif
- 
+-endif
+-
 -physfs = dependency('physfs', required: false)
 -
 -if (not physfs.found())
@@ -52,11 +52,20 @@ index 1e2861a..985fd65 100644
 -
 -if (not simplesquirrel.found())
 -	opts = cmake.subproject_options()
--
++curl = dependency('libcurl', fallback: ['curl'])
+ 
 -	opts.add_cmake_defines({'CMAKE_POLICY_VERSION_MINIMUM': '3.5', 'SSQ_USE_SQ_SUBMODULE': true})
--
++physfs = dependency('physfs')
+ 
 -	simplesquirrel_proj = cmake.subproject('simplesquirrel', options: opts)
--
++opts = cmake.subproject_options()
++opts.add_cmake_defines({'CMAKE_POLICY_VERSION_MINIMUM': '3.5', 'SSQ_USE_SQ_SUBMODULE': true})
++simplesquirrel_proj = cmake.subproject('simplesquirrel', options: opts)
++simplesquirrel_lib = simplesquirrel_proj.get_variable('simplesquirrel_static')
++squirrel_lib = simplesquirrel_proj.get_variable('squirrel_static')
++sqstdlib = simplesquirrel_proj.get_variable('sqstdlib_static')
++simplesquirrel = declare_dependency(link_with: [simplesquirrel_lib, squirrel_lib, sqstdlib], include_directories: simplesquirrel_proj.include_directories('simplesquirrel_static'))
+ 
 -	simplesquirrel_lib = simplesquirrel_proj.get_variable('simplesquirrel_static')
 -	squirrel_lib = simplesquirrel_proj.get_variable('squirrel_static')
 -	sqstdlib = simplesquirrel_proj.get_variable('sqstdlib_static')
@@ -83,22 +92,6 @@ index 1e2861a..985fd65 100644
 -	curl,
 -	physfs,
 -	simplesquirrel
-+curl = dependency('libcurl', fallback: ['curl'])
-+
-+physfs_opts = cmake.subproject_options()
-+physfs_opts.add_cmake_defines({'CMAKE_POLICY_VERSION_MINIMUM': '3.5'})
-+physfs_proj = cmake.subproject('physfs', options: physfs_opts)
-+physfs_lib = physfs_proj.get_variable('physfs_shared')
-+physfs = declare_dependency(link_with: physfs_lib, include_directories: physfs_proj.include_directories('physfs_shared'))
-+
-+opts = cmake.subproject_options()
-+opts.add_cmake_defines({'CMAKE_POLICY_VERSION_MINIMUM': '3.5', 'SSQ_USE_SQ_SUBMODULE': true})
-+simplesquirrel_proj = cmake.subproject('simplesquirrel', options: opts)
-+simplesquirrel_lib = simplesquirrel_proj.get_variable('simplesquirrel_static')
-+squirrel_lib = simplesquirrel_proj.get_variable('squirrel_static')
-+sqstdlib = simplesquirrel_proj.get_variable('sqstdlib_static')
-+simplesquirrel = declare_dependency(link_with: [simplesquirrel_lib, squirrel_lib, sqstdlib], include_directories: simplesquirrel_proj.include_directories('simplesquirrel_static'))
-+
 +gfx_src = [
 +	'src/external/SDL2_gfx/SDL2_gfxPrimitives.c',
 +	'src/external/SDL2_gfx/SDL2_rotozoom.c',
@@ -119,7 +112,7 @@ index 1e2861a..985fd65 100644
  src = [
  	'src/audio/audio.cpp', 'src/audio/audio_@0@.cpp'.format(audio_backend),
  	'src/brux/actors.cpp', 'src/brux/core.cpp', 'src/brux/fileio.cpp',
-@@ -98,8 +54,4 @@ src = [
+@@ -98,8 +50,4 @@ src = [
  	'src/external/cJSON.c'
  ]
  

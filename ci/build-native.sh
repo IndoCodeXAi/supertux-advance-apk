@@ -38,6 +38,28 @@ cmake -S libvorbis-1.3.7 -B build-vorbis -G Ninja \
   -DOGG_INCLUDE_DIR="$XIPH/include" -DOGG_LIBRARY="$XIPH/lib/libogg.a" \
   -DCMAKE_INSTALL_PREFIX="$XIPH"
 cmake --build build-vorbis -j4 && cmake --install build-vorbis
+
+# physfs (static, direct CMake build; exposed to meson via the xpkg pkg-config shim)
+curl -fsSL -o thirdparty/physfs.tar.gz https://github.com/icculus/physfs/archive/refs/tags/release-3.3.0.tar.gz
+mkdir -p thirdparty/physfs-src && tar -xf thirdparty/physfs.tar.gz -C thirdparty/physfs-src --strip-components=1
+cmake -S thirdparty/physfs-src -B thirdparty/build-physfs \
+  -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-21 \
+  -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+  -DCMAKE_BUILD_TYPE=Release
+cmake --build thirdparty/build-physfs -j4
+cp thirdparty/build-physfs/libphysfs.a "$XIPH/lib/"
+cp thirdparty/physfs-src/src/physfs.h "$XIPH/include/"
+cat > "$XIPH/lib/pkgconfig/physfs.pc" <<PCEOF
+prefix=$XIPH
+Name: physfs
+Description: PhysicsFS
+Version: 3.3.0
+Libs: -L\${prefix}/lib -lphysfs
+Cflags: -I\${prefix}/include
+PCEOF
+
 rm -f "$XIPH/lib"/*.so* 2>/dev/null || true
 ls -la "$XIPH/lib"
 cd "$REPO"
