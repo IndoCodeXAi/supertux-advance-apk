@@ -84,16 +84,20 @@ meson subprojects download
 #  - link OpenSLES (audio backend on Android)
 #  - disable hidapi (libusb-dependent, causes undefined PLATFORM_hid_* on Android)
 python3 - <<'PYEOF'
-import re
-p = "subprojects/SDL2-2.32.8/meson.build"
+p = "subprojects/SDL2-2.32.8/meson_options.txt"
 s = open(p).read()
-s = s.replace("opt_hidapi = get_option('use_hidapi')", "opt_hidapi = feature('disabled')")
-i = s.index("project(")
-j = s.index("\n)", i) + 2
-s = s[:j] + "\nadd_project_link_arguments('-lOpenSLES', language: 'c')\n" + s[j:]
+old = "'use_hidapi',\n    type: 'feature',"
+assert old in s, "use_hidapi option block not found"
+s = s.replace(old, "'use_hidapi',\n    type: 'feature',\n    value: 'disabled',")
 open(p, "w").write(s)
-print("SDL2 meson patched:")
-print(s[:400])
+p2 = "subprojects/SDL2-2.32.8/meson.build"
+s2 = open(p2).read()
+i = s2.index("project(")
+j = s2.index("\n)", i) + 2
+s2 = s2[:j] + "\nadd_project_link_arguments('-lOpenSLES', language: 'c')\n" + s2[j:]
+open(p2, "w").write(s2)
+print("SDL2 meson patched: OpenSLES added after project(); use_hidapi default disabled")
+print(s2[:420])
 PYEOF
 export PKG_CONFIG="$XIPH/xpkg"
 export PATH="$XIPH:$PATH"
