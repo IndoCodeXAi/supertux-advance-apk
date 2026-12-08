@@ -90,7 +90,7 @@ s = open(p).read()
 s = s.replace("opt_hidapi = get_option('use_hidapi')", "opt_hidapi = feature('disabled')")
 i = s.index("project(")
 j = s.index("\n)", i) + 2
-s = s[:j] + "add_project_link_arguments('-lOpenSLES', language: 'c')\n" + s[j:]
+s = s[:j] + "\nadd_project_link_arguments('-lOpenSLES', language: 'c')\n" + s[j:]
 open(p, "w").write(s)
 print("SDL2 meson patched:")
 print(s[:400])
