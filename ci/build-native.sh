@@ -84,7 +84,7 @@ meson subprojects download
 #  - link OpenSLES (audio backend on Android)
 #  - disable hidapi (libusb-dependent, causes undefined PLATFORM_hid_* on Android)
 SDL_MESON=subprojects/SDL2-2.32.8/meson.build
-sed -i "1i add_project_link_arguments('-lOpenSLES', language: 'c')" "$SDL_MESON"
+sed -i "/^project(/a add_project_link_arguments('-lOpenSLES', language: 'c')" "$SDL_MESON"
 sed -i "s|opt_hidapi = get_option('use_hidapi')|opt_hidapi = feature('disabled')|" "$SDL_MESON"
 grep -n "OpenSLES\|opt_hidapi" "$SDL_MESON" | head -4
 export PKG_CONFIG="$XIPH/xpkg"
