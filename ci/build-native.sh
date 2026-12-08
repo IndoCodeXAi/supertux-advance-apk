@@ -26,6 +26,7 @@ cmake -S libogg-1.3.5 -B build-ogg -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-21 \
   -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DINSTALL_DOCS=OFF \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_INSTALL_PREFIX="$XIPH"
 cmake --build build-ogg -j4 && cmake --install build-ogg
 rm -f "$XIPH/lib"/*.so* 2>/dev/null || true
@@ -33,6 +34,7 @@ cmake -S libvorbis-1.3.7 -B build-vorbis -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-21 \
   -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_INSTALL_PREFIX="$XIPH"
 cmake --build build-vorbis -j4 && cmake --install build-vorbis
 rm -f "$XIPH/lib"/*.so* 2>/dev/null || true
