@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Build libmain.so (+ SDL2 stack) for Android arm64 entirely on the runner.
+set -euo pipefail
+
+REPO="$PWD"
+BRUX_COMMIT="d8e73aa44d39029421738a1606ac78c79b98d2c1"
+XIPH=/opt/xiph
+
+NDK="${ANDROID_NDK_ROOT:-${ANDROID_NDK_HOME:?NDK not set}}"
+TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
+echo "NDK: $NDK"
+
+mkdir -p "$XIPH/lib" "$XIPH/include"
+sed -e "s|@NDK@|$TOOLCHAIN|g" -e "s|@XPKG@|$XIPH/xpkg|g" ci/cross-android.in > ci/cross-android
+export XIPH_PREFIX="$XIPH"
+chmod +x ci/xpkg
+cp ci/xpkg "$XIPH/xpkg"
+
+# ---- 1. libogg + libvorbis (static, aarch64) ----
+mkdir -p thirdparty && cd thirdparty
+curl -fsSL -o ogg.tgz https://github.com/xiph/ogg/releases/download/v1.3.5/libogg-1.3.5.tar.gz
+curl -fsSL -o vorbis.tgz https://github.com/xiph/vorbis/releases/download/v1.3.7/libvorbis-1.3.7.tar.gz
+tar xzf ogg.tgz && tar xzf vorbis.tgz
+export NDK="$NDK"
+cmake -S libogg-1.3.5 -B build-ogg -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-21 \
+  -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DINSTALL_DOCS=OFF \
+  -DCMAKE_INSTALL_PREFIX="$XIPH"
+cmake --build build-ogg -j4 && cmake --install build-ogg
+rm -f "$XIPH/lib"/*.so* 2>/dev/null || true
+cmake -S libvorbis-1.3.7 -B build-vorbis -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-21 \
+  -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF \
+  -DCMAKE_INSTALL_PREFIX="$XIPH"
+cmake --build build-vorbis -j4 && cmake --install build-vorbis
+rm -f "$XIPH/lib"/*.so* 2>/dev/null || true
+ls -la "$XIPH/lib"
+cd "$REPO"
+
+# ---- 2. Brux (engine) ----
+rm -rf brux
+git clone --quiet https://codeberg.org/KelvinShadewing/brux-gdk.git brux
+cd brux
+git checkout --quiet "$BRUX_COMMIT"
+git submodule update --init --recursive
+cd rte
+# vendored SDL2_gfx sources (kept out of the game repo, bundled in ci/)
+mkdir -p src/external
+cp -r "$REPO/ci/SDL2_gfx" src/external/
+cp -r "$REPO/ci/SDL2" src/external/
+git apply "$REPO/ci/brux-android-v2.patch"
+export PKG_CONFIG="$XIPH/xpkg"
+export PATH="$XIPH:$PATH"
+meson setup build-android --cross-file "$REPO/ci/cross-android"
+ninja -C build-android
+ls -la build-android/*.so
+cd "$REPO"
+
+# ---- 3. collect native libs ----
+mkdir -p out/lib/arm64-v8a
+find brux/rte/build-android brux/rte/build-android/subprojects -maxdepth 6 -name 'lib*.so' -exec cp {} out/lib/arm64-v8a/ \; 2>/dev/null || true
+cp "$TOOLCHAIN/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" out/lib/arm64-v8a/
+ls -la out/lib/arm64-v8a/
+# drop duplicates for expected names
+cd out/lib/arm64-v8a
+for f in libSDL2_image.so libSDL2_mixer.so libSDL2_net.so; do
+  if [ -f "$f" ]; then true; fi
+done
+cd "$REPO"

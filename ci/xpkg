@@ -1,0 +1,35 @@
+#!/bin/sh
+# Minimal pkg-config shim for ogg/vorbis static libs built into $XIPH_PREFIX.
+cmd=""
+pkgs=""
+for a in "$@"; do
+  case "$a" in
+    --*) cmd="$cmd $a" ;;
+    *) pkgs="$pkgs $a" ;;
+  esac
+done
+if [ -z "$pkgs" ]; then
+  case "$cmd" in
+    *--version*) echo 0.29 ;;
+    *--help*) echo "usage: pkg-config" ;;
+  esac
+  exit 0
+fi
+p=$(echo $pkgs | awk '{print $1}')
+case "$p" in
+  ogg|vorbis|vorbisenc|vorbisfile) ;;
+  *) exit 1 ;;
+esac
+for a in $cmd; do
+  case "$a" in
+    --modversion) case "$p" in ogg) echo 1.3.5;; *) echo 1.3.7;; esac ;;
+    --cflags) echo "-I$XIPH_PREFIX/include" ;;
+    --libs) case "$p" in
+        ogg) echo "-L$XIPH_PREFIX/lib -logg";;
+        vorbis|vorbisenc) echo "-L$XIPH_PREFIX/lib -lvorbis";;
+        vorbisfile) echo "-L$XIPH_PREFIX/lib -lvorbisfile -lvorbis";;
+      esac ;;
+    *) ;;
+  esac
+done
+exit 0

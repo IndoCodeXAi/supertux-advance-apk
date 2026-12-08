@@ -1,0 +1,77 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, ci-build]
+    paths: ['ci/**', '.github/workflows/build-apk.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup build tools
+        run: |
+          pip install --quiet meson ninja
+          sudo apt-get update -q
+          sudo apt-get install -y -q pkg-config unzip zip ccache
+      - name: Setup NDK r27c
+        uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r27c
+      - name: Build native (Brux + SDL2 for arm64)
+        env:
+          ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
+        run: bash ci/build-native.sh
+      - name: Assemble APK
+        run: bash ci/assemble-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SuperTuxAdvance-debug
+          path: |
+            SuperTuxAdvance-debug.apk
+            checksums.txt
+      - name: Upload to release v0.2.56
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.2.56 --repo "$GITHUB_REPOSITORY" \
+            --title "SuperTux Advance Android (rebuild 2)" \
+            --notes "Rebuild via GitHub Actions. APK debug ARM64, game data asli utuh. Perbaikan startup Android: ekstraksi aset lebih tahan banting + logging logcat (tag STA)." || true
+          gh release upload v0.2.56 --repo "$GITHUB_REPOSITORY" \
+            SuperTuxAdvance-debug.apk checksums.txt --clobber
+
+  smoke-test:
+    needs: build
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SuperTuxAdvance-debug
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run emulator smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash ci/emulator-test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-test-logs
+          path: smoke/

@@ -1,0 +1,282 @@
+diff --git a/rte/meson.build b/rte/meson.build
+index 1e2861a..dbd6941 100644
+--- a/rte/meson.build
++++ b/rte/meson.build
+@@ -1,9 +1,7 @@
+ project('brux-gdk', 'cpp', 'c', default_options: ['cpp_std=c++17', 'buildtype=release', 'default_library=shared', 'prefix=/', 'bindir=', 'datadir='], meson_version: '>=1.0.1')
+ 
+-# CMake module. Needed for physfs and simplesquirrel modules.
+ cmake = import('cmake')
+ 
+-# Configure file
+ audio_backend = get_option('AUDIO_BACKEND')
+ 
+ config_dat = configuration_data()
+@@ -12,82 +10,38 @@ config_dat.set('USE_FASTFILL', get_option('USE_FASTFILL'))
+ 
+ configure_file(input: 'src/config.hpp.in', output: 'config.hpp', configuration: config_dat)
+ 
+-# Dependencies
+ sdl = dependency('SDL2', fallback: ['sdl2', 'sdl2_dep'])
+ sdl_image = dependency('SDL2_image', fallback: ['sdl2_image', 'sdl2_image_dep'])
+ sdl_net = dependency('SDL2_net', fallback: ['sdl2_net', 'sdl2_net_dep'])
+ 
+-## Audio dependency/backend handling
+ audio_lib = []
+-
+ if audio_backend == 'sdl2'
+-	audio_lib = dependency(
+-		'SDL2_mixer',
+-		fallback: ['sdl2_mixer', 'sdl2_mixer_dep']
+-	)
+-endif
+-
+-## Other dependencies
+-curl = dependency('curl', required: false)
+-
+-if (not curl.found())
+-	curl = dependency('libcurl', required: true)
++	audio_lib = dependency('SDL2_mixer', fallback: ['sdl2_mixer', 'sdl2_mixer_dep'])
+ endif
+ 
+-physfs = dependency('physfs', required: false)
+-
+-if (not physfs.found())
+-	physfs_proj = cmake.subproject('physfs')
+-
+-	physfs_lib = physfs_proj.get_variable('physfs')
+-	physfs = declare_dependency(link_with: physfs_lib, include_directories: physfs_proj.include_directories('physfs'))
+-endif
+-
+-simplesquirrel = dependency('simplesquirrel', required: false)
+-
+-if (not simplesquirrel.found())
+-	opts = cmake.subproject_options()
+-
+-	opts.add_cmake_defines({'CMAKE_POLICY_VERSION_MINIMUM': '3.5', 'SSQ_USE_SQ_SUBMODULE': true})
+-
+-	simplesquirrel_proj = cmake.subproject('simplesquirrel', options: opts)
+-
+-	simplesquirrel_lib = simplesquirrel_proj.get_variable('simplesquirrel_static')
+-	squirrel_lib = simplesquirrel_proj.get_variable('squirrel_static')
+-	sqstdlib = simplesquirrel_proj.get_variable('sqstdlib_static')
+-
+-	simplesquirrel = declare_dependency(link_with: [simplesquirrel_lib, squirrel_lib, sqstdlib], include_directories: simplesquirrel_proj.include_directories('simplesquirrel_static'))
+-endif
+-
+-sdl2_gfx = dependency('SDL2_gfx', required: false)
+-
+-if not sdl2_gfx.found()
+-	sdl2_gfx = dependency(
+-		'sdl2-gfx',
+-		method: 'cmake',
+-		modules: ['SDL2::SDL2_gfx']
+-	)
+-endif
+-
+-deps = [
+-	sdl,
+-	sdl_image,
+-	sdl_net,
+-	sdl2_gfx,
+-	audio_lib,
+-	curl,
+-	physfs,
+-	simplesquirrel
++curl = dependency('libcurl', fallback: ['curl'])
++
++physfs_proj = cmake.subproject('physfs')
++physfs_lib = physfs_proj.get_variable('physfs_shared')
++physfs = declare_dependency(link_with: physfs_lib, include_directories: physfs_proj.include_directories('physfs_shared'))
++
++opts = cmake.subproject_options()
++opts.add_cmake_defines({'CMAKE_POLICY_VERSION_MINIMUM': '3.5', 'SSQ_USE_SQ_SUBMODULE': true})
++simplesquirrel_proj = cmake.subproject('simplesquirrel', options: opts)
++simplesquirrel_lib = simplesquirrel_proj.get_variable('simplesquirrel_static')
++squirrel_lib = simplesquirrel_proj.get_variable('squirrel_static')
++sqstdlib = simplesquirrel_proj.get_variable('sqstdlib_static')
++simplesquirrel = declare_dependency(link_with: [simplesquirrel_lib, squirrel_lib, sqstdlib], include_directories: simplesquirrel_proj.include_directories('simplesquirrel_static'))
++
++gfx_src = [
++	'src/external/SDL2_gfx/SDL2_gfxPrimitives.c',
++	'src/external/SDL2_gfx/SDL2_rotozoom.c',
++	'src/external/SDL2_gfx/SDL2_framerate.c',
++	'src/external/SDL2_gfx/SDL2_imageFilter.c'
+ ]
++sdl2_gfx_lib = static_library('sdl2_gfx', gfx_src, dependencies: sdl, include_directories: include_directories('src/external'))
++sdl2_gfx = declare_dependency(link_with: sdl2_gfx_lib, include_directories: include_directories('src/external'))
+ 
+-git2 = dependency(
+-	'libgit2',
+-	fallback : ['libgit2', 'libgit2_dep']
+-)
+-
+-deps = [sdl, sdl_image, sdl_net, sdl2_gfx, audio_lib, curl, git2, physfs, simplesquirrel]
+-
+-# TODO: allow swapping of audio backend in a more clean manner
+ src = [
+ 	'src/audio/audio.cpp', 'src/audio/audio_@0@.cpp'.format(audio_backend),
+ 	'src/brux/actors.cpp', 'src/brux/core.cpp', 'src/brux/fileio.cpp',
+@@ -98,8 +52,4 @@ src = [
+ 	'src/external/cJSON.c'
+ ]
+ 
+-executable('brux', src, dependencies: deps, include_directories: include_directories('src'), install: true)
+-
+-#install_data('test/test.nut', install_dir: get_option('datadir'))
+-install_data('test/test.nut', install_dir: 'test')
+-install_subdir('test/res', install_dir: 'test')
++shared_library('main', src, dependencies: [sdl, sdl_image, sdl_net, sdl2_gfx, audio_lib, curl, physfs, simplesquirrel], include_directories: ['src', 'subprojects/inc2'], name_prefix: 'lib', install: false)
+diff --git a/rte/src/brux/main.cpp b/rte/src/brux/main.cpp
+index 7086fb1..7880db7 100644
+--- a/rte/src/brux/main.cpp
++++ b/rte/src/brux/main.cpp
+@@ -53,6 +53,15 @@
+ #ifdef __EMSCRIPTEN__
+ EMSCRIPTEN_KEEPALIVE
+ #endif
++#ifdef __ANDROID__
++#include <jni.h>
++#include <SDL2/SDL_system.h>
++#include <physfs.h>
++#include <sys/stat.h>
++#include <android/log.h>
++#include <functional>
++#endif
++
+ int main(int argc, char* argv[]) {
+ #ifdef __EMSCRIPTEN__
+ 	EM_ASM(
+@@ -110,6 +119,102 @@ int main(int argc, char* argv[]) {
+ 		}
+ 	}
+ 
++#ifdef __ANDROID__
++	// Android: the game data lives inside the APK's assets/. Extract everything
++	// to the app's internal storage once (via PhysicsFS reading the APK as a
++	// zip), then run from there. Every step is logged to logcat (tag: STA)
++	// so failures are visible via "adb logcat" instead of a silent exit.
++	{
++		bool extracted = false;
++		const char* dst = SDL_AndroidGetInternalStoragePath();
++		__android_log_print(ANDROID_LOG_INFO, "STA", "internal storage path: %s", dst ? dst : "(null)");
++		if (dst == NULL) {
++			__android_log_print(ANDROID_LOG_ERROR, "STA", "no internal storage path available");
++		} else {
++			// Always run from the data dir, even if extraction is skipped or
++			// failed, so previously extracted data is still usable.
++			if (chdir(dst) != 0)
++				__android_log_print(ANDROID_LOG_ERROR, "STA", "cannot enter game data dir %s: %d", dst, errno);
++
++			std::string marker = std::string(dst) + "/game.brx";
++			FILE* mf = fopen(marker.c_str(), "rb");
++			bool needExtract = (mf == NULL);
++			if (mf) fclose(mf);
++			__android_log_print(ANDROID_LOG_INFO, "STA", "extraction needed: %d", (int)needExtract);
++
++			if (needExtract) {
++				JNIEnv* aenv = (JNIEnv*)SDL_AndroidGetJNIEnv();
++				jclass actCls = NULL;
++				jobject act = NULL;
++				if (aenv) {
++					actCls = aenv->FindClass("org/libsdl/app/SDLActivity");
++					if (aenv->ExceptionCheck()) aenv->ExceptionClear();
++					if (actCls) {
++						jfieldID fid = aenv->GetStaticFieldID(actCls, "mSingleton", "Lorg/libsdl/app/SDLActivity;");
++						if (aenv->ExceptionCheck()) aenv->ExceptionClear();
++						if (fid) act = aenv->GetStaticObjectField(actCls, fid);
++						if (aenv->ExceptionCheck()) aenv->ExceptionClear();
++					}
++				}
++				if (!aenv || !actCls || !act) {
++					__android_log_print(ANDROID_LOG_ERROR, "STA", "could not get SDLActivity context via JNI (env=%d cls=%d act=%d)", aenv!=NULL, actCls!=NULL, act!=NULL);
++				} else {
++					PHYSFS_AndroidInit ainit;
++					ainit.jnienv = aenv;
++					ainit.context = act;
++					if (PHYSFS_init((const char*)&ainit)) {
++						const char* apk = PHYSFS_getBaseDir();
++						__android_log_print(ANDROID_LOG_INFO, "STA", "APK path: %s", apk ? apk : "(null)");
++						if (apk && PHYSFS_mount(apk, "/apk", 1)) {
++							__android_log_print(ANDROID_LOG_INFO, "STA", "APK mounted, extracting assets...");
++							std::function<void(const std::string&)> copyTree =
++								[&](const std::string& rel) {
++								std::string src = "/apk/assets/" + rel;
++								PHYSFS_Stat st;
++								if (PHYSFS_stat(src.c_str(), &st) && st.filetype == PHYSFS_FILETYPE_DIRECTORY) {
++									std::string ddir = std::string(dst) + "/" + rel;
++									mkdir(ddir.c_str(), 0755);
++									char** lst = PHYSFS_enumerateFiles(src.c_str());
++									if (lst) {
++										for (char** it = lst; *it != NULL; ++it)
++											copyTree(rel.empty() ? std::string(*it) : rel + "/" + *it);
++										PHYSFS_freeList(lst);
++									}
++								} else {
++									PHYSFS_file* in = PHYSFS_openRead(src.c_str());
++									if (!in) { __android_log_print(ANDROID_LOG_ERROR, "STA", "cannot open asset %s: %s", src.c_str(), PHYSFS_getLastError()); return; }
++									std::string outp = std::string(dst) + "/" + rel;
++									FILE* out = fopen(outp.c_str(), "wb");
++									if (!out) { __android_log_print(ANDROID_LOG_ERROR, "STA", "cannot write %s", outp.c_str()); PHYSFS_close(in); return; }
++									char buf[65536];
++									PHYSFS_sint64 n;
++									while ((n = PHYSFS_readBytes(in, buf, sizeof(buf))) > 0)
++										fwrite(buf, 1, (size_t)n, out);
++									fclose(out);
++									PHYSFS_close(in);
++								}
++							};
++							copyTree("");
++							PHYSFS_unmount(apk);
++							extracted = true;
++						} else {
++							__android_log_print(ANDROID_LOG_ERROR, "STA", "PHYSFS_mount of APK failed: %s", PHYSFS_getLastError());
++						}
++						PHYSFS_deinit();
++					} else {
++						__android_log_print(ANDROID_LOG_ERROR, "STA", "PHYSFS_init(AndroidInit) failed: %s", PHYSFS_getLastError());
++					}
++				}
++			} else {
++				extracted = true;
++				__android_log_print(ANDROID_LOG_INFO, "STA", "game data already extracted, skipping");
++			}
++		}
++		__android_log_print(ANDROID_LOG_INFO, "STA", "extraction status: %s", extracted ? "ok" : "failed (game may be missing data)");
++	}
++#endif	}
++#endif
++
+ 	// Initialize the file system (PhysFS)
+ 	xyFSInit();
+ 
+@@ -363,6 +468,9 @@ void xyPrint(const SQChar *s, ...) {
+ 	va_end(argv);
+ 
+ 	std::cout << buffer << std::endl;
++#ifdef __ANDROID__
++	__android_log_print(ANDROID_LOG_INFO, "STA", "%s", buffer);
++#endif
+ 	gvLog << buffer << std::endl;
+ }
+ 
+@@ -376,6 +484,9 @@ void sqPrint(HSQUIRRELVM v, const SQChar *s, ...) {
+ 	va_end(argv);
+ 
+ 	std::cout << buffer << std::endl;
++#ifdef __ANDROID__
++	__android_log_print(ANDROID_LOG_INFO, "STA", "%s", buffer);
++#endif
+ 	gvLog << buffer << std::endl;
+ }
+ 
+@@ -391,6 +502,9 @@ void sqError(HSQUIRRELVM v, const SQChar *s, ...) {
+ 	va_end(argv);
+ 
+ 	std::cout << buffer << std::endl;
++#ifdef __ANDROID__
++	__android_log_print(ANDROID_LOG_ERROR, "STA", "%s", buffer);
++#endif
+ 	gvLog << buffer << std::endl;
+ }
+ 

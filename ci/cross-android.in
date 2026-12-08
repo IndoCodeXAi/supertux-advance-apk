@@ -1,0 +1,21 @@
+[binaries]
+c = '@NDK@/bin/aarch64-linux-android21-clang'
+cpp = '@NDK@/bin/aarch64-linux-android21-clang++'
+ar = '@NDK@/bin/llvm-ar'
+nm = '@NDK@/bin/llvm-nm'
+strip = '@NDK@/bin/llvm-strip'
+cmake = '/usr/bin/cmake'
+pkgconfig = '@XPKG@'
+pkg-config = '@XPKG@'
+
+[host_machine]
+system = 'android'
+cpu_family = 'aarch64'
+cpu = 'aarch64'
+endian = 'little'
+
+[built-in options]
+c_args = ['-Wl,-z,max-page-size=16384']
+cpp_args = ['-Wl,-z,max-page-size=16384']
+c_link_args = ['-Wl,-z,max-page-size=16384']
+cpp_link_args = ['-Wl,-z,max-page-size=16384']
