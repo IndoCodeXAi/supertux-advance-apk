@@ -82,6 +82,9 @@ meson subprojects download
 # SDL2 headers under SDL2/ prefix (same trick as sandbox build v1)
 mkdir -p subprojects/inc2/SDL2
 cp subprojects/SDL2-2.32.8/include/*.h subprojects/inc2/SDL2/
+cp subprojects/SDL2_image-2.6.3/SDL_image.h subprojects/inc2/SDL2/
+cp subprojects/SDL2_mixer-2.6.2/include/SDL_mixer.h subprojects/inc2/SDL2/
+cp subprojects/SDL2_net-2.2.0/SDL_net.h subprojects/inc2/SDL2/
 # Android fixes for the SDL2 wrapdb meson port (same as sandbox build v1):
 #  - link OpenSLES (audio backend on Android)
 #  - disable hidapi (libusb-dependent, causes undefined PLATFORM_hid_* on Android)
