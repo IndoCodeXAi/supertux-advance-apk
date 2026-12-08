@@ -1,5 +1,5 @@
 diff --git a/rte/meson.build b/rte/meson.build
-index 1e2861a..dbd6941 100644
+index 1e2861a..985fd65 100644
 --- a/rte/meson.build
 +++ b/rte/meson.build
 @@ -1,9 +1,7 @@
@@ -12,7 +12,7 @@ index 1e2861a..dbd6941 100644
  audio_backend = get_option('AUDIO_BACKEND')
  
  config_dat = configuration_data()
-@@ -12,82 +10,38 @@ config_dat.set('USE_FASTFILL', get_option('USE_FASTFILL'))
+@@ -12,82 +10,40 @@ config_dat.set('USE_FASTFILL', get_option('USE_FASTFILL'))
  
  configure_file(input: 'src/config.hpp.in', output: 'config.hpp', configuration: config_dat)
  
@@ -85,7 +85,9 @@ index 1e2861a..dbd6941 100644
 -	simplesquirrel
 +curl = dependency('libcurl', fallback: ['curl'])
 +
-+physfs_proj = cmake.subproject('physfs')
++physfs_opts = cmake.subproject_options()
++physfs_opts.add_cmake_defines({'CMAKE_POLICY_VERSION_MINIMUM': '3.5'})
++physfs_proj = cmake.subproject('physfs', options: physfs_opts)
 +physfs_lib = physfs_proj.get_variable('physfs_shared')
 +physfs = declare_dependency(link_with: physfs_lib, include_directories: physfs_proj.include_directories('physfs_shared'))
 +
@@ -117,7 +119,7 @@ index 1e2861a..dbd6941 100644
  src = [
  	'src/audio/audio.cpp', 'src/audio/audio_@0@.cpp'.format(audio_backend),
  	'src/brux/actors.cpp', 'src/brux/core.cpp', 'src/brux/fileio.cpp',
-@@ -98,8 +52,4 @@ src = [
+@@ -98,8 +54,4 @@ src = [
  	'src/external/cJSON.c'
  ]
  
