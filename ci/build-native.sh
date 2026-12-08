@@ -77,6 +77,7 @@ mkdir -p src/external
 cp -r "$REPO/ci/SDL2_gfx" src/external/
 cp -r "$REPO/ci/SDL2" src/external/
 git apply "$REPO/ci/brux-android-v2.patch"
+mkdir -p subprojects/inc2  # empty include dir referenced by the patched meson.build
 export PKG_CONFIG="$XIPH/xpkg"
 export PATH="$XIPH:$PATH"
 meson setup build-android --cross-file "$REPO/ci/cross-android"
